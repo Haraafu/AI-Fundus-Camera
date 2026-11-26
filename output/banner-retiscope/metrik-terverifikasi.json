@@ -1,0 +1,27 @@
+{
+  "model_version": "combined-dr-binary-b3-v1-kaggle-v3",
+  "source_report": "C:\\Users\\Falah\\Documents\\AI Fundus\\data\\kaggle-results\\combined-binary-v1\\completed\\combined_dr_binary_b3_v1\\report.json",
+  "source_sha256": "37035ab32bd831b01b531f332287191d5b7e74a82d3abc9d4260c3058461b774",
+  "positive_class": "DR",
+  "decision_threshold": 0.5,
+  "test_policy": "Historical test has been inspected. Retained for benchmark continuity, not a fresh external validation set.",
+  "test_images": 5553,
+  "true_positive": 882,
+  "true_negative": 3779,
+  "false_positive": 317,
+  "false_negative": 575,
+  "metrics": {
+    "accuracy": 0.8393661084098686,
+    "sensitivity": 0.605353466026081,
+    "specificity": 0.922607421875,
+    "precision_positive": 0.7356130108423686,
+    "f1_positive": 0.6641566265060241,
+    "macro_f1": 0.7792972481642546,
+    "roc_auc": 0.852525489822838,
+    "average_precision": 0.7654818287622663
+  },
+  "predicted_positive_rate": 0.21591932288852872,
+  "actual_positive_fraction_in_test": 0.2623806951197551,
+  "roc_curve_status": "Not plotted: per-image probabilities are absent locally. The AUC is quoted from the saved test report.",
+  "validation": "All confusion-matrix counts and threshold-based metrics independently recomputed and matched to report."
+}

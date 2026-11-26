@@ -1,6 +1,6 @@
-# LUXORA
+# Retiscope
 
-LUXORA is a research prototype for fundus-image processing and AI-assisted diabetic-retinopathy screening. It combines an image preprocessing and EfficientNetB3 training pipeline with a Node.js backend, MongoDB account-scoped persistence, and a separate Python AI service.
+Retiscope is a research prototype for fundus-image processing and AI-assisted diabetic-retinopathy screening. It combines an image preprocessing and EfficientNetB3 training pipeline with a Node.js backend, MongoDB account-scoped persistence, and a separate Python AI service.
 
 The project is intended for academic and research use. It is not a certified medical device, does not replace clinical examination, and must not be used as the sole basis for a medical decision.
 
@@ -10,7 +10,7 @@ Image uploads first pass a local semantic fundus-image validator. Non-fundus
 and uncertain images are rejected before storage and DR inference, including
 direct camera uploads. See [input validation](docs/image-input-validation.md).
 
-The English LUXORA interface supports registration, sign-in, sign-out, and a private patient workspace for each user. Accounts and sessions are stored in MongoDB. Read [authentication](docs/authentication.md) for camera tokens, API access, and treatment of legacy records.
+The English Retiscope interface supports registration, sign-in, sign-out, and a private patient workspace for each user. Accounts and sessions are stored in MongoDB. Read [authentication](docs/authentication.md) for camera tokens, API access, and treatment of legacy records.
 
 ## Capabilities
 
@@ -23,19 +23,32 @@ The repository provides the following working components:
 - Examination status tracking from creation through image receipt, processing, completion, or failure.
 - A deterministic mock adapter for integration tests and a TensorFlow adapter that loads a configured `.keras` model.
 - Shared preprocessing for one image, the batch script, and the AI service; original and processed images are stored separately with preprocessing parameters and version.
-- An EfficientNetB3 training workflow with augmentation, class weighting, checkpointing, early stopping, learning-rate reduction, and fine-tuning.
+- An audited binary EfficientNetB3 training workflow with mixed balanced sampling, augmentation, validation macro-F1 checkpoint selection, early stopping, and fine-tuning; historical five-class experiments remain available.
 - Integration tests covering successful requests, validation failures, AI failures, timeouts, concurrent uploads, persistence, and corrupted images.
 - A smoke-test script for exercising the local backend with a dataset image.
 - A frontend MVP with dashboard, patient history, examination upload, original/processed images, and model results.
 - Class-specific Grad-CAM overlays and activation maps from the actual integrated checkpoint, with explicit unavailable status when an explanation cannot be generated.
 - An HTTP camera contract, status telemetry, and a simulated camera client. See [device interface](docs/devices.md) and [demo guide](docs/demo.md).
 
+## Frontend and Branding
+
+The frontend uses plain JavaScript and CSS. Express serves the full application directly, with no frontend build step required for local backend use. The shared [Retiscope logo](apps/frontend/retiscope-logo.svg) appears in the sidebar, login/registration pages, and favicon. Theme preferences are saved under `retiscope-theme`, with a fallback to the previous preference key.
+
+For a frontend-only preview, run:
+
+```powershell
+node apps/frontend/build.mjs
+```
+
+This produces `apps/frontend/dist/` with the JavaScript, stylesheet, theme script, and SVG logo. The preview makes no backend requests, displays unavailable data as dashes, and disables account/patient/examination actions that require the backend. It does not deploy or connect the full application. See the [frontend README](apps/frontend/README.md) for the existing Vercel configuration.
+
 ## System Flow
 
 ```text
 Client
   -> Express backend
-  -> Upload validation and temporary storage
+  -> File checks + local semantic fundus-image validation
+  -> Original image storage
   -> Python AI service
   -> Shared preprocessing + mock or TensorFlow model prediction
   -> MongoDB account-scoped persistence
@@ -76,7 +89,7 @@ The FastAPI service listens on `http://127.0.0.1:8000` by default. Interactive A
 | `GET` | `/ready` | Return 200 for a ready adapter, 503 when the selected model adapter is unavailable |
 | `POST` | `/predict` | Validate an image and return a prediction contract |
 
-The default service uses `AI_MODE=mock`: preprocessing is real and predictions are dummy. The prediction fields of every successful response are:
+The default service uses `AI_MODE=mock`: preprocessing is real and predictions are dummy. The following example is the deterministic five-class mock response; the active real model instead returns binary `No_DR`/`DR` probabilities and `riskLevel=NOT_ASSESSED`:
 
 ```json
 {
@@ -114,6 +127,8 @@ CREATED -> IMAGE_RECEIVED -> PROCESSING -> COMPLETED
 
 The backend preserves the original upload when processing fails and records an error code and message. A second upload for the same examination is rejected after the first upload has started; a new examination should be created for a retake. If the backend restarts during processing, the interrupted examination is marked as failed.
 
+Semantic input rejection occurs before storage and processing, leaving an existing examination `CREATED` so the client can retry with a valid image. A separate audit can mark older invalid-image records `REJECTED`, removing their active screening result and report/Grad-CAM availability while preserving audit history. See [input validation](docs/image-input-validation.md).
+
 ## Data Storage
 
 Normal backend startup requires MongoDB. SQLite remains available only in isolated regression tests. MongoDB stores:
@@ -139,9 +154,11 @@ A valid MongoDB connection is required even for local account testing. Empty `DA
 
 ## Machine-Learning Pipeline
 
-### Supported classes
+### Active model and dataset labels
 
-The dataset has five diabetic-retinopathy diagnosis codes:
+The active model has two outputs, ordered `No DR`, `DR`. The API maps these to `No_DR` and `DR`. Dataset grade 0 maps to No DR; grades 1-4 map to DR. The binary model does not grade disease severity or assign a clinical risk category; its stored risk level is `NOT_ASSESSED`.
+
+The original dataset grades are retained for provenance and historical five-class experiments:
 
 | Label | Class |
 | --- | --- |
@@ -151,7 +168,7 @@ The dataset has five diabetic-retinopathy diagnosis codes:
 | `3` | `Severe` |
 | `4` | `Proliferate_DR` |
 
-These dataset codes do not establish the trained model's neuron order. Model integration requires the actual `train_ds.class_names` from training. The API maps the legacy folder name `Proliferate_DR` to `Proliferative_DR` explicitly.
+These dataset codes do not establish the trained model's neuron order. Model integration requires the checkpoint's actual output order, configured with `MODEL_CLASS_NAMES`. Historical five-class results remain readable, including the explicit alias from `Proliferate_DR` to `Proliferative_DR`. No DR means no diabetic retinopathy according to the dataset label, not absence of all eye diseases.
 
 ### Preprocessing
 
@@ -175,16 +192,61 @@ The output PNG has a JSON sidecar with parameters, hashes, and pixel comparison.
 
 ### Training
 
-Training and evaluation utilities live under `scripts/ml/`. The current workflow audits duplicate images, creates a fixed train/validation/test split, caches EfficientNetB3 embeddings, and compares dense, regularized, and ordinal heads. Run the ordinal workflow with:
+Training and evaluation utilities live under `scripts/ml/`. The current binary workflow combines EyePACS, APTOS, and selected Mendeley DR data, audits duplicates and label conflicts, preserves train/validation/test boundaries, and selects the checkpoint using validation macro F1. After obtaining the source datasets, the preparation and training entry points are:
 
 ```powershell
-python scripts/ml/train_fundus_baseline.py
-python scripts/ml/train_fundus_ordinal.py
+python scripts/ml/prepare_combined_dr.py
+python scripts/ml/prepare_binary_dr.py
+python scripts/ml/train_combined_binary.py
 ```
 
-The earlier fine-tuning workflow remains available as `scripts/ml/train_efficientnetb3_legacy.py` for comparison.
+Full training is intended for a GPU. See [combined binary training](docs/combined-training.md) for data acquisition, auditing, private Kaggle packaging, and evaluation policy. Baseline, regularized, ordinal, and legacy fine-tuning scripts remain historical experiments; they do not describe the active checkpoint.
 
 The active checkpoint is the binary EfficientNetB3 at `models/kaggle-binary/combined_dr_binary_b3_v1/best.keras`. Its inference export is included in Git (44.5 MB), so cloning or pulling this repository also downloads the model; Git LFS and access to the private Kaggle job are not required. Optimizer state was removed, with all 499 weights and predictions on three local images verified identical to the original training checkpoint. Older checkpoints have been removed locally; their training scripts remain available as historical experiments. See [binary evaluation](docs/combined-training.md#hasil-evaluasi-model-biner) and [integration validation](docs/integration.md).
+
+### Current Test Metrics
+
+Model version: `combined-dr-binary-b3-v1-kaggle-v3`. The saved evaluation uses **5,553 test images**, DR as the positive class, and a decision threshold of **0.5**.
+
+| Metric | Test result |
+| --- | ---: |
+| Accuracy | 83.94% |
+| Sensitivity / recall / true positive rate (DR) | 60.54% |
+| Specificity / true negative rate | 92.26% |
+| Precision (DR) | 73.56% |
+| F1-score (DR) | 66.42% |
+| Macro F1 | 77.93% |
+| ROC-AUC | 0.853 |
+
+| Reference label | Predicted No DR | Predicted DR |
+| --- | ---: | ---: |
+| No DR | 3,779 (TN) | 317 (FP) |
+| DR | 575 (FN) | 882 (TP) |
+
+The model correctly detected 882 of 1,457 DR images and missed 575 at the current threshold. The predicted-positive fraction is 21.59% (1,199/5,553), which is distinct from sensitivity and does not measure population prevalence.
+
+Counts and the five threshold-based metrics above were independently recomputed from the confusion matrix and matched the saved report. ROC-AUC and macro F1 are quoted from that report. The source is the local, Git-ignored `data/kaggle-results/combined-binary-v1/completed/combined_dr_binary_b3_v1/report.json`; the checked-in evaluation summary is in [combined-training.md](docs/combined-training.md#hasil-evaluasi-model-biner).
+
+This historical test has already been inspected and is not a fresh external validation set. Results are per image, not per patient, and do not establish clinical performance or performance on the physical camera. Source-specific sensitivity varies; source groups can overlap. The research target above 90% has not been achieved.
+
+### Exhibition Charts
+
+The latest banner assets contain only the charts and their labels, with transparent backgrounds and no logo, large heading, or metric cards:
+
+| Chart | PNG | Vector SVG |
+| --- | --- | --- |
+| Accuracy, sensitivity, specificity, precision, and F1 | [2,400 x 1,350](output/banner-retiscope/grafik-metrik-saja.png) | [SVG](output/banner-retiscope/grafik-metrik-saja.svg) |
+| Binary confusion matrix with TP/TN/FP/FN | [1,800 x 1,600](output/banner-retiscope/grafik-confusion-matrix-saja.png) | [SVG](output/banner-retiscope/grafik-confusion-matrix-saja.svg) |
+
+Download both charts in [the chart-only ZIP](output/banner-retiscope/retiscope-grafik-saja.zip). Earlier full-layout PNG/SVG/PDF versions, verified metrics in JSON/CSV, and interpretation notes are also available locally under `output/banner-retiscope/`.
+
+To regenerate the chart-only files, install NumPy and Matplotlib in the Python environment and run:
+
+```powershell
+python output/banner-retiscope/create_chart_only.py
+```
+
+Regeneration also requires `create_charts.py` in that directory and the original local evaluation report. The script rechecks the report's class order, threshold, counts, and derived metrics. A ROC curve is not plotted because per-image prediction probabilities are absent from the local evaluation artifacts; the reported AUC alone cannot reconstruct the curve.
 
 ## Project Structure
 
@@ -196,7 +258,8 @@ The active checkpoint is the binary EfficientNetB3 at `models/kaggle-binary/comb
 |   |   `-- test/
 |   `-- frontend/              # Frontend application directory
 |-- services/
-|   `-- ai-service/             # FastAPI AI service
+|   |-- ai-service/             # FastAPI AI service
+|   `-- pdf_generator/          # Examination PDF reports
 |-- fundus/                     # Shared preprocessing, class mapping and adapters
 |-- scripts/
 |   |-- ml/                     # Training and model-evaluation utilities
@@ -212,6 +275,8 @@ The active checkpoint is the binary EfficientNetB3 at `models/kaggle-binary/comb
 |-- colored_images/             # Source dataset, ignored by Git
 |-- preprocessed_images/        # Generated dataset, ignored by Git
 |-- models/                     # Active binary inference model tracked; other outputs ignored
+|-- output/
+|   `-- banner-retiscope/        # Exhibition charts, metrics, and generation scripts
 |-- preprocess.py
 |-- train.csv
 |-- package.json
@@ -263,7 +328,7 @@ Start the backend in a second terminal:
 npm run backend
 ```
 
-Open `http://127.0.0.1:3001/register` to create an account, then sign in to your private dashboard. It is served by the backend and requires no separate build step. Risk categories are calculated in the backend independently of inference, with a stored rule version. See [API contract](docs/api.md).
+Open `http://127.0.0.1:3001/register` to create an account, then sign in to your private dashboard. It is served by the backend and requires no separate build step. The active binary model stores `riskLevel=NOT_ASSESSED`; rule-based severity/risk handling remains for historical five-class results. See [API contract](docs/api.md).
 
 Run a local smoke test in a third terminal:
 
@@ -295,12 +360,12 @@ The backend suite starts the Python service in mock mode, uses temporary ports a
 
 The local environment can be configured through `.env` and `.env.example`. Common settings include the backend port, AI service URL, database location, and upload directory.
 
-Generated datasets, model files, SQLite databases, uploads, virtual environments, logs, local environment files, and internal handover metadata are excluded through `.gitignore`. User-facing API, model, training, and integration documentation remains under `docs/`.
+Generated datasets, training outputs, SQLite databases, uploads, virtual environments, logs, local environment files, and internal handover metadata are excluded through `.gitignore`. The active binary inference checkpoint and semantic input-validator runtime assets are explicitly included in Git. PDF files are ignored; exhibition PNG/SVG/ZIP files and generation scripts exist in this workspace but must be included separately when sharing them. User-facing API, model, training, and integration documentation remains under `docs/`.
 
 ## Limitations
 
 - The checked-in environment template defaults to deterministic mock data; real inference requires `AI_MODE=model` and an available checkpoint.
-- The integrated checkpoint is a research model trained on APTOS data. Its current evaluation is documented in [docs/training.md](docs/training.md); it is not a clinically validated diagnostic model.
+- The integrated checkpoint is a binary research model trained on combined EyePACS, APTOS, and selected Mendeley data. Its current evaluation and source-specific limitations are documented in [combined-training.md](docs/combined-training.md#hasil-evaluasi-model-biner); older results in [training.md](docs/training.md) describe historical experiments.
 - The repository does not provide a clinical image-quality gate, MQTT transport, or verified physical-camera integration.
 - Grad-CAM describes model sensitivity on the processed image; it is not a validated lesion segmentation or clinical explanation.
 - The backend provides account login and per-account data isolation. HTTPS is supplied by a reverse proxy such as Cloudflare Tunnel. Email verification and password recovery are not implemented.

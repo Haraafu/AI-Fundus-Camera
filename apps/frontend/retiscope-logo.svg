@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 128" fill="none">
+  <defs>
+    <linearGradient id="arch" x1="24" y1="65" x2="155" y2="13" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1839b6"/>
+      <stop offset=".43" stop-color="#2a64f6"/>
+      <stop offset=".65" stop-color="#51b9d2"/>
+      <stop offset="1" stop-color="#3a8461"/>
+    </linearGradient>
+    <linearGradient id="hand" x1="25" y1="97" x2="174" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2345c8"/>
+      <stop offset=".46" stop-color="#2862be"/>
+      <stop offset="1" stop-color="#58b582"/>
+    </linearGradient>
+    <radialGradient id="iris" cx=".7" cy=".18" r=".9">
+      <stop stop-color="#46bded"/>
+      <stop offset=".5" stop-color="#2a64f6"/>
+      <stop offset="1" stop-color="#203bb3"/>
+    </radialGradient>
+  </defs>
+  <!-- Upper eye arc and supporting hand follow the first reference logo. -->
+  <path d="M12 70C31 33 51 9 85 6c36-4 62 13 91 36-20 3-32-13-59-17C79 17 47 39 12 70Z" fill="url(#arch)"/>
+  <path d="M16 62C45 27 67 11 96 11c30 0 52 14 76 29-21-7-40-20-66-21-34-2-59 18-90 43Z" fill="#74d4dc" opacity=".28"/>
+  <circle cx="95" cy="54" r="23" fill="url(#iris)"/>
+  <circle cx="103" cy="45" r="6" fill="#fff"/>
+  <path d="M0 111c22-34 43-43 65-36 16 5 24 11 45 8 12-2 17 2 13 8-5 8-25 11-48 6 19 10 43 6 55-7l27-28c6-7 13-8 16-3 8-9 17-6 12 2l-29 38c-21 27-45 31-74 25-25-5-38-16-56-17-9-1-18 1-26 4Z" fill="url(#hand)"/>
+</svg>

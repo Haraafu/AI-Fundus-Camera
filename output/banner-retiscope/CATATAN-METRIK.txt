@@ -1,0 +1,52 @@
+RETISCOPE - GRAFIK UNTUK BANNER PAMERAN
+
+File utama:
+- retiscope-metrik-banner.png: 3.000 x 1.875 piksel, latar putih.
+- retiscope-metrik-banner.svg: grafik vektor untuk diperbesar di aplikasi desain.
+- retiscope-metrik-banner.pdf: versi vektor untuk cetak.
+
+Grafik fokus deteksi positif:
+- retiscope-deteksi-positif-dr.png: 2.400 x 1.200 piksel.
+- retiscope-deteksi-positif-dr.svg dan .pdf: versi vektor.
+
+Angka berasal dari model aktif combined-dr-binary-b3-v1-kaggle-v3.
+Evaluasi test: 5.553 citra; kelas positif DR; ambang keputusan 0,5.
+
+True positive (TP): 882 citra DR yang diprediksi DR.
+True negative (TN): 3.779 citra No DR yang diprediksi No DR.
+False positive (FP): 317 citra No DR yang diprediksi DR.
+False negative (FN): 575 citra DR yang diprediksi No DR.
+
+Akurasi: 83,94% = (TP + TN) / semua citra.
+Sensitivitas / recall / true positive rate: 60,54% = TP / (TP + FN).
+Spesifisitas / true negative rate: 92,26% = TN / (TN + FP).
+Precision kelas DR: 73,56% = TP / (TP + FP).
+F1-score kelas DR: 66,42% = 2TP / (2TP + FP + FN).
+Macro F1: 77,93%.
+ROC-AUC: 0,852525489822838, dibulatkan menjadi 0,853.
+
+BEDAKAN DUA ARTI POSITIVITAS
+Sensitivitas 60,54% menjawab: dari citra yang berlabel DR, berapa yang terdeteksi?
+Proporsi prediksi positif 21,59% menjawab: dari seluruh citra uji, berapa diprediksi DR?
+Proporsi prediksi positif bukan ukuran akurasi, sensitivitas, atau prevalensi populasi.
+
+PROVENANS DAN BATAS INTERPRETASI
+Sumber asli: data/kaggle-results/combined-binary-v1/completed/combined_dr_binary_b3_v1/report.json
+SHA-256: 37035ab32bd831b01b531f332287191d5b7e74a82d3abc9d4260c3058461b774
+Seluruh hitungan dan lima metrik berbasis confusion matrix telah dihitung ulang
+dan cocok dengan laporan. ROC-AUC dan macro F1 dikutip dari laporan tersimpan.
+Kurva ROC tidak digambar karena probabilitas prediksi per citra belum tersedia
+di berkas lokal. Satu confusion matrix dan angka AUC tidak cukup untuk
+merekonstruksi kurva ROC; kurva ilustrasi tidak dipakai sebagai hasil pengujian.
+
+Benchmark historis ini sudah pernah ditinjau dan bukan validasi eksternal baru.
+Angka dihitung per citra, bukan per pasien. Ini hasil evaluasi internal prototipe,
+bukan bukti validasi klinis atau diagnosis pasien.
+DR positif mencakup grade 1-4 menurut label dataset. No DR berarti tidak ada
+retinopati diabetik menurut label dataset, bukan bebas semua penyakit mata.
+Sumber dataset gabungan: EyePACS, APTOS, dan Mendeley. Kelompok sumber dapat
+tumpang tindih dan tidak boleh diperlakukan sebagai tiga evaluasi independen.
+
+Grafik memakai palet Retiscope: #2A64F6, #3A8461, #212429.
+Teks di SVG dijadikan path agar bentuk huruf tetap sama saat dicetak.
+Gunakan SVG/PDF jika perlu diperbesar; ukuran PNG dibuat agar tidak berlebihan.

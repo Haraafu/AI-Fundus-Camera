@@ -57,7 +57,7 @@ function processingStatus(title, description = 'Please keep this page open while
 }
 const empty = text => `<div class="empty">${icons.inbox}<p>${escape(text)}</p></div>`;
 const eyeLabel = eye => eye === 'LEFT' ? 'Left (OS)' : 'Right (OD)';
-function heading(title, subtitle, actions = '', eyebrow = 'LUXORA') {
+function heading(title, subtitle, actions = '', eyebrow = 'RETISCOPE') {
   return `<div class="page-head"><div><div class="eyebrow">${eyebrow}</div><h1>${escape(title)}</h1><p>${escape(subtitle)}</p></div>${actions ? `<div class="actions">${actions}</div>` : ''}</div>`;
 }
 
@@ -366,15 +366,15 @@ function authenticationPage(register = false, preview = false) {
   document.body.classList.add('auth-page');
   document.querySelector('#system').textContent = preview ? 'Frontend preview' : 'Private workspace';
   const next = enc(nextPage());
-  main.innerHTML = `<div class="auth-layout"><section class="auth-intro"><div class="auth-mark" aria-hidden="true">◉</div><h1>LUXORA</h1><p>AI-assisted retinal screening, with patient records and examination histories kept separate for every account.</p><div class="auth-features"><span>◉ Fundus image analysis</span><span>◉ Personal patient workspace</span><span>◉ Original images and screening reports</span></div></section>
-    <section class="panel auth-card"><div class="eyebrow">YOUR LUXORA WORKSPACE</div><h2>${register ? 'Create your account' : 'Welcome back'}</h2><p>${register ? 'Set up a private workspace for your patients.' : 'Sign in to access your patients and examinations.'}</p>
+  main.innerHTML = `<div class="auth-layout"><section class="auth-intro"><div class="auth-brand"><img class="auth-mark" src="/retiscope-logo.svg" width="104" height="72" alt=""><h1>Retiscope</h1></div><p>AI-assisted retinal screening, with patient records and examination histories kept separate for every account.</p><div class="auth-features"><span>◉ Fundus image analysis</span><span>◉ Personal patient workspace</span><span>◉ Original images and screening reports</span></div></section>
+    <section class="panel auth-card"><div class="eyebrow">YOUR RETISCOPE WORKSPACE</div><h2>${register ? 'Create your account' : 'Welcome back'}</h2><p>${register ? 'Set up a private workspace for your patients.' : 'Sign in to access your patients and examinations.'}</p>
     ${preview ? '<div class="notice">This preview is not connected to a backend. Open your backend or Cloudflare URL to sign in or create an account.</div>' : ''}
     <form id="auth-form">${register ? '<div class="field"><label for="auth-name">Name</label><input id="auth-name" name="name" autocomplete="name" minlength="2" maxlength="80" required></div>' : ''}
       <div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="username" maxlength="254" required></div>
       <div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="${register ? 'new-password' : 'current-password'}" ${register ? 'minlength="12"' : ''} maxlength="128" required>${register ? '<p class="help">Use at least 12 characters.</p>' : ''}</div>
       ${register ? '<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>' : ''}
       <div id="auth-error" role="alert"></div><button class="auth-submit" type="submit" ${preview ? 'disabled' : ''}>${register ? 'Create account' : 'Sign in'} ${icons.arrow}</button>
-    </form><p class="auth-switch">${register ? 'Already have an account?' : 'New to LUXORA?'} <a href="/${register ? 'login' : 'register'}?next=${next}">${register ? 'Sign in' : 'Create an account'}</a></p></section></div>`;
+    </form><p class="auth-switch">${register ? 'Already have an account?' : 'New to Retiscope?'} <a href="/${register ? 'login' : 'register'}?next=${next}">${register ? 'Sign in' : 'Create an account'}</a></p></section></div>`;
   document.querySelector('#auth-form').addEventListener('submit', async event => {
     event.preventDefault();
     if (preview) return;
@@ -434,7 +434,7 @@ function frontendPreview(path) {
   const system = document.querySelector('#system');
   system.textContent = 'Backend not connected';
   system.classList.add('not-ready');
-  const notice = '<section class="panel"><h2>Frontend ready, backend not connected</h2><p>This is a preview of LUXORA. Sign-in, patient records, image uploads, AI analysis, and reports require a connected backend.</p></section>';
+  const notice = '<section class="panel"><h2>Frontend ready, backend not connected</h2><p>This is a preview of Retiscope. Sign-in, patient records, image uploads, AI analysis, and reports require a connected backend.</p></section>';
   if (path === '/' || path === '/dashboard' || path === '/devices') {
     main.innerHTML = heading('Dashboard', 'Preview of the diabetic retinopathy screening workspace.') + notice +
       `<div class="cards">${card('Total examinations', '—', 'Waiting for backend connection', icons.activity)}${card('Completed', '—', 'Waiting for backend connection', icons.check, 'ok')}${card('Failed', '—', 'Waiting for backend connection', icons.x)}${card('Patients', '—', 'Waiting for backend connection', icons.users)}</div>` +

@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LUXORA · Diabetic Retinopathy Screening</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23167563' stroke-width='2'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E">
+  <title>Retiscope · Diabetic Retinopathy Screening</title>
+  <meta name="theme-color" content="#2a64f6">
+  <link rel="icon" type="image/svg+xml" href="/retiscope-logo.svg">
   <script>
     (() => {
       let saved;
-      try { saved = localStorage.getItem('luxora-theme'); } catch {}
+      try { saved = localStorage.getItem('retiscope-theme') || localStorage.getItem('luxora-theme'); } catch {}
       document.documentElement.dataset.theme = saved === 'light' || saved === 'dark'
         ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     })();
@@ -19,9 +20,9 @@
 </head>
 <body>
   <aside>
-    <a class="brand" href="/dashboard" aria-label="LUXORA, go to dashboard">
-      <span class="brand-icon" aria-hidden="true">◉</span>
-      <span class="brand-text"><strong>LUXORA</strong><small>Diabetic Retinopathy Screening</small></span>
+    <a class="brand" href="/dashboard" aria-label="Retiscope, go to dashboard">
+      <img class="brand-icon" src="/retiscope-logo.svg" width="48" height="34" alt="">
+      <span class="brand-text"><strong>Retiscope</strong><small>Diabetic Retinopathy Screening</small></span>
     </a>
     <div class="nav-label">MENU</div>
     <nav>
@@ -32,7 +33,7 @@
     <div id="account" class="account" hidden></div>
     <div class="aside-bottom">
       <div><span class="online-dot"></span>Research workspace</div>
-      <p>LUXORA v0.3<br>Design Project · 2026</p>
+      <p>Retiscope v0.3<br>Design Project · 2026</p>
     </div>
   </aside>
   <div class="workspace">

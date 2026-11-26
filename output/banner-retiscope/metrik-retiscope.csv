@@ -1,0 +1,15 @@
+﻿metric,value,split,positive_class,threshold
+true_positive,882,test,DR,0.5
+true_negative,3779,test,DR,0.5
+false_positive,317,test,DR,0.5
+false_negative,575,test,DR,0.5
+test_images,5553,test,DR,0.5
+accuracy,0.8393661084098686,test,DR,0.5
+sensitivity,0.605353466026081,test,DR,0.5
+specificity,0.922607421875,test,DR,0.5
+precision_positive,0.7356130108423686,test,DR,0.5
+f1_positive,0.6641566265060241,test,DR,0.5
+macro_f1,0.7792972481642546,test,DR,0.5
+roc_auc,0.852525489822838,test,DR,0.5
+average_precision,0.7654818287622663,test,DR,0.5
+predicted_positive_rate,0.21591932288852872,test,DR,0.5

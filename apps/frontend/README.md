@@ -1,4 +1,4 @@
-## LUXORA frontend
+## Retiscope frontend
 
 The English interface includes `/login`, `/register`, and sign-out. Every account has its own patients and examinations. See [authentication](../../docs/authentication.md).
 
